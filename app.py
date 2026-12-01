@@ -543,6 +543,24 @@ def atualizar_senha_representante(user_id: str, nova_senha: str):
     except Exception as e:
         registrar_erro("Troca de senha no primeiro acesso do representante", e)
         return False, "Não foi possível atualizar sua senha no momento. Tente novamente."
+
+def resetar_senha_representante_admin(user_id: str, email: str, senha_provisoria: str):
+    """Redefine a senha do representante com marca de troca obrigatória no próximo acesso (SEG-12)"""
+    try:
+        admin_client = create_client(supabase_url, supabase_key)
+        admin_client.auth.admin.update_user_by_id(
+            str(user_id).strip(),
+            {"password": senha_provisoria}
+        )
+        supabase.table('representantes').update({
+            'trocar_senha': True
+        }).eq('id', str(user_id).strip()).execute()
+
+        limpar_tentativas_login(email, 'REPRESENTANTE')
+        return True, "Senha provisória definida! O representante será obrigado a criar uma nova senha no próximo login."
+    except Exception as e:
+        registrar_erro("Reset de senha de representante pela administradora", e)
+        return False, "Não foi possível resetar a senha deste representante no momento. Tente novamente."
     
 # =====================================================================
 # AUTENTICAÇÃO E LÓGICA - CLIENTE
@@ -1100,7 +1118,7 @@ def upload_tabela_precos_csv(arquivo, representante_id):
 
 AVISO_PRECOS_REFERENCIAIS = (
     "Observação: Os preços apresentados são referenciais e estão sujeitos a alteração "
-    "até o fechamento e aprovação do pedido pelo Representante."
+    "até o fechamento do pedido pelo Representante."
 )
 
 def carregar_cotacoes(representante_id):
@@ -1292,11 +1310,28 @@ def gerar_pdf_cotacao(cotacao_id, mostrar_precos=True, representante_id=None, cl
         itens_response = supabase.table('cotacao_itens').select('*').eq('cotacao_id', cotacao_id).execute()
         itens = itens_response.data
         cliente = cotacao.get('clientes', {})
+
+        nome_representante = ""
+        if cotacao.get('representante_id'):
+            rep_resp = (
+                supabase.table('representantes')
+                .select('nome')
+                .eq('id', cotacao['representante_id'])
+                .execute()
+            )
+            if rep_resp.data:
+                nome_representante = str(rep_resp.data[0].get('nome', '')).strip()
         
         pdf = FPDF()
         pdf.add_page()
         pdf.set_font('Arial', 'B', 14)
         pdf.cell(0, 10, 'Cotacao de Produtos', ln=True)
+        
+        pdf.set_font('Arial', '', 11)
+        if nome_representante:
+            rep_pdf = nome_representante.encode('latin-1', errors='replace').decode('latin-1')
+            pdf.cell(0, 8, f"Representante: {rep_pdf}", ln=True)
+        pdf.cell(0, 8, f"ID: {cotacao['id']}", ln=True)
         
         pdf.set_font('Arial', '', 11)
         pdf.cell(0, 8, f"ID: {cotacao['id']}", ln=True)
@@ -2200,6 +2235,60 @@ def pagina_administradora():
         if reps.data:
             df_reps = pd.DataFrame(reps.data)
             st.dataframe(df_reps[['nome', 'email', 'telefone']], hide_index=True, width="stretch")
+
+            opcoes_rep = {
+                f"{r.get('nome', 'Sem nome')} ({r.get('email', '')})": r
+                for r in reps.data
+            }
+
+            st.markdown("---")
+            st.subheader("🛠️ Acesso Suporte ao Perfil do Representante")
+            st.caption("Entre no painel de um representante para conferir cadastros, tabelas ou ajudar a resolver erros.")
+
+            rep_escolhido_label = st.selectbox(
+                "Selecione o representante",
+                list(opcoes_rep.keys()),
+                key="select_rep_suporte_admin"
+            )
+            if st.button("🔍 Acessar Painel deste Representante", type="primary", key="btn_entrar_suporte_rep"):
+                rep_suporte = dict(opcoes_rep[rep_escolhido_label])
+                rep_suporte["trocar_senha"] = False
+                st.session_state.representante_logado = rep_suporte
+                st.session_state.modo_suporte_admin = True
+                st.session_state.modo_admin = False
+                st.rerun()
+
+            st.markdown("---")
+            st.subheader("🔑 Resetar Senha de Representante")
+            st.caption("Define uma senha provisória, desbloqueia tentativas excedidas e exige troca no próximo login.")
+
+            with st.form("form_reset_senha_rep_admin"):
+                rep_reset_label = st.selectbox(
+                    "Representante",
+                    list(opcoes_rep.keys()),
+                    key="select_rep_reset_admin"
+                )
+                nova_senha_prov = st.text_input("Nova Senha Provisória (mínimo 6 caracteres) *", type="password")
+                conf_senha_prov = st.text_input("Confirme a Senha Provisória *", type="password")
+
+                if st.form_submit_button("🔄 Resetar Senha", type="primary"):
+                    if not (nova_senha_prov and conf_senha_prov):
+                        st.error("❌ Preencha e confirme a senha provisória.")
+                    elif len(nova_senha_prov) < 6:
+                        st.error("❌ A senha provisória deve ter pelo menos 6 caracteres.")
+                    elif nova_senha_prov != conf_senha_prov:
+                        st.error("❌ As senhas não coincidem.")
+                    else:
+                        rep_alvo = opcoes_rep[rep_reset_label]
+                        ok_reset, msg_reset = resetar_senha_representante_admin(
+                            rep_alvo['id'],
+                            rep_alvo.get('email', ''),
+                            nova_senha_prov
+                        )
+                        if ok_reset:
+                            st.success(f"✅ {msg_reset}")
+                        else:
+                            st.error(f"❌ {msg_reset}")
         else:
             st.info("Nenhum representante cadastrado.")
     except Exception as e:
@@ -2287,6 +2376,17 @@ def pagina_representante():
         return
     # =========================================================
     
+    if st.session_state.get("modo_suporte_admin", False):
+        col_sup_1, col_sup_2 = st.columns([3, 1])
+        with col_sup_1:
+            st.warning(f"🛠️ **Modo Suporte (Administradora)** — Visualizando o painel de **{rep.get('nome', 'Representante')}**")
+        with col_sup_2:
+            if st.button("⬅️ Voltar à Administração", key="btn_voltar_admin_topo"):
+                st.session_state.representante_logado = None
+                st.session_state.modo_suporte_admin = False
+                st.session_state.modo_admin = True
+                st.rerun()
+
     st.sidebar.title(f"Olá, {rep.get('nome', 'Representante')}!")
     menu = st.sidebar.radio(
         "Menu",
@@ -2295,17 +2395,17 @@ def pagina_representante():
     
     if st.sidebar.button("Sair"):
         st.session_state.representante_logado = None
+        st.session_state.modo_suporte_admin = False
         st.rerun()
     
     st.sidebar.markdown("---")
     st.sidebar.markdown("""
     <small style='color: white; font-size: 10px; opacity: 0.7;'>
     Contato e Suporte<br>
-    atendimento@beccai.com.br<br>
     (11) 95451.9325<br>
-    Desenvolvido por www.beccai.com.br<br>
+    Desenvolvido por Rebecca O e Silva<br>
     ---<br>
-    Versão 2.0 | Janeiro 2026
+    Versão 2.2 | Nov/2026
     </small>
     """, unsafe_allow_html=True)
     
@@ -2391,7 +2491,7 @@ def pagina_nova_cotacao(cliente):
             st.caption("🔒 *Para mudar a forma de recebimento, clique em 'Limpar Tudo' no final da página.*")
     else:
         forma_recebimento = "Entrega"
-        st.info("🚚 **Forma de recebimento:** Entrega (caso precise retirar no centro de distribuição, verifique com seu seu Representante).")
+        st.info("🚚 **Forma de recebimento:** Entrega")
 
     if forma_recebimento == "Retirada no centro de distribuição":
         # Corrigido para "preco_retira" para bater com o banco
@@ -2578,7 +2678,6 @@ def pagina_nova_cotacao(cliente):
             st.caption(f"ℹ️ {AVISO_PRECOS_REFERENCIAIS}")
         else:
             st.info("Os valores totais desta cotação serão calculados e enviados pelo representante.")
-            st.caption(f"ℹ️ {AVISO_PRECOS_REFERENCIAIS}")
 
         col1, col2 = st.columns([1, 4])
 
@@ -2722,7 +2821,10 @@ def pagina_meus_pedidos(cliente):
                 
                 st.dataframe(df_show, width='stretch', hide_index=True)
             
-            st.caption(f"ℹ️ {AVISO_PRECOS_REFERENCIAIS}")
+            if mostrar_precos_nesta_cotacao:
+                st.caption(f"ℹ️ {AVISO_PRECOS_REFERENCIAIS}")
+                      
+            # 5. Controla visualização no PDF (validando cliente_id da sessão)
                       
             # 5. Controla visualização no PDF (validando cliente_id da sessão)
             pdf_bytes = gerar_pdf_cotacao(cot['id'], mostrar_precos_nesta_cotacao, cliente_id=cliente['id'])
@@ -2864,11 +2966,10 @@ def pagina_cliente():
     st.sidebar.markdown("""
     <small style='color: white; font-size: 10px; opacity: 0.7;'>
     Contato e Suporte<br>
-    atendimento@beccai.com.br<br>
     (11) 95451.9325<br>
-    Desenvolvido por www.beccai.com.br<br>
+    Desenvolvido por Rebecca O e Silva<br>
     ---<br>
-    Versão 2.0 | Janeiro 2026
+    Versão 2.2 | Nov/2026
     </small>
     """, unsafe_allow_html=True)
     
@@ -2889,16 +2990,37 @@ def main():
     )
     
     local_css()
+
+    if "modo_admin" not in st.session_state:
+        st.session_state.modo_admin = False
+    if "modo_suporte_admin" not in st.session_state:
+        st.session_state.modo_suporte_admin = False
+
+    if st.session_state.modo_suporte_admin and st.session_state.get("representante_logado"):
+        st.sidebar.title("RC Online")
+        pagina_representante()
+        return
+
+    if st.session_state.modo_admin:
+        st.sidebar.title("RC Online")
+        if st.sidebar.button("⬅️ Voltar ao Acesso Normal", key="btn_sair_tela_admin"):
+            st.session_state.modo_admin = False
+            st.rerun()
+        pagina_administradora()
+        return
     
     st.sidebar.title("RC Online")
-    tipo_usuario = st.sidebar.radio("Tipo de Acesso", ["Cliente", "Representante", "Administradora"])
+    tipo_usuario = st.sidebar.radio("Tipo de Acesso", ["Cliente", "Representante"])
     
     if tipo_usuario == "Cliente":
         pagina_cliente()
-    elif tipo_usuario == "Representante":
-        pagina_representante()
     else:
-        pagina_administradora()
+        pagina_representante()
+
+    st.sidebar.markdown("---")
+    if st.sidebar.button("🔒 Administração", key="btn_acesso_admin_discreto"):
+        st.session_state.modo_admin = True
+        st.rerun()
 
 if __name__ == "__main__":
     main()
