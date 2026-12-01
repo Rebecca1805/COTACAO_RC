@@ -1333,8 +1333,6 @@ def gerar_pdf_cotacao(cotacao_id, mostrar_precos=True, representante_id=None, cl
             pdf.cell(0, 8, f"Representante: {rep_pdf}", ln=True)
         pdf.cell(0, 8, f"ID: {cotacao['id']}", ln=True)
         
-        pdf.set_font('Arial', '', 11)
-        pdf.cell(0, 8, f"ID: {cotacao['id']}", ln=True)
         pdf.cell(0, 8, f"Cliente: {cliente.get('nome', 'N/A')}", ln=True)
         pdf.cell(0, 8, f"Telefone: {cliente.get('telefone', 'N/A')}", ln=True)
         pdf.cell(0, 8, f"Data: {cotacao['created_at'][:10] if cotacao.get('created_at') else ''}", ln=True)
