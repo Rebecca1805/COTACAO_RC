@@ -4,7 +4,7 @@ Nov 28, 2026 · @Rebecca
 
 Versão 2.3.3, atualizada em 02/12/2026: o 1º cliente entra em piloto pago no Streamlit (hospedagem gratuita) enquanto construímos o backend definitivo no Supabase e as telas em React (React + VS Code no Cloudflare Pages), sem cartão de crédito.
 
-Posição atual: Fase C · Backend no Supabase — item SEG-9 concluído (Regras de acesso por perfil - RLS aplicadas e validadas). Próximo: Fase C — item BE-5 (Funções do banco RPC para as ações) criar banco 010_funcoes_rpc_acoes.sql no vs code; executar no Supabase Teste e Produção e rodar os testes de validação.
+Posição atual: Fase C · Backend no Supabase — item BE-5 concluído (Funções RPC para as ações aplicadas e validadas em Teste e Produção). Próximo: Fase C — item BE-6 (Importação de produtos e clientes transacional e com validação).
 Atualize esta linha a cada item concluído.
 
 ## Como retomar em uma nova conversa
@@ -154,7 +154,7 @@ Regra de migração: primeiro acrescentamos tabelas, colunas e funções; depois
 
 - [x] **SEG-8 · Login único com Supabase Auth.** Preparar fluxo para representantes, clientes e administradora (O2/O3), mantendo compatibilidade com os dados do piloto. Teste: novo usuário criado no Auth entra e respeita status de validação.
 - [x] **SEG-9 · Regras de acesso por perfil (RLS).** Políticas por usuário logado (representante vê só os seus; cliente vê só os seus; prospect só envia; administradora vê tudo). Teste: consulta direta com token de um representante não devolve dados de outro.
-- [ ] **BE-5 · Funções do banco (`RPC`) para as ações.** Criar cotação (confere empresa, tabela, retirada e preço visível; calcula faixa e totais), aprovar, cancelar, validar cadastro e liberar preço. Teste: resultados iguais ao gabarito do BE-3.
+- [x] **BE-5 · Funções do banco (`RPC`) para as ações.** Criar cotação (confere empresa, tabela, retirada e preço visível; calcula faixa e totais), aprovar, cancelar, validar cadastro e liberar preço. Teste: resultados iguais ao gabarito do BE-3.
 - [ ] **BE-6 · Importação de produtos e clientes.** Validação com linha/coluna do erro, resumo (novos, atualizados, desativados), execução transacional (tudo ou nada) e inativação sem apagar histórico (O7). Teste: arquivos com erro mostram mensagens claras.
 - [ ] **BE-7 · Criação de representante pela administradora.** Edge Function com `service_role` guardada só no servidor: cria o acesso com senha provisória e marca de troca obrigatória no 1º acesso. Teste: só a administradora executa.
 - [ ] **BE-8 · Cálculo de distância por CEP (O1).** Edge Function que aplica a decisão do BE-4: consulta o CEP, usa o centro da cidade quando faltar coordenada, calcula Haversine × 1,25 arredondado para cima e devolve a faixa de preço (uma única função das faixas, no lugar da regra duplicada no `app.py`). Na Fase C, guardar a distância e a faixa na ligação entre cliente e empresa, não só no cadastro do cliente (conferir o desenho do BD-3). **Calibração no piloto:** comparar cerca de 20 cidades reais do cliente com a distância que ele usa e ajustar o fator 1,25 se necessário. A migração incluirá as colunas latitude_origem e longitude_origem na tabela empresas (conforme decisão do BE-4)
