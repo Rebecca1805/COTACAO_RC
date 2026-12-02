@@ -2,9 +2,9 @@
 
 Nov 28, 2026 · @Rebecca
 
-Versão 2.3.2, atualizada em 01/12/2026: o 1º cliente entra em piloto pago no Streamlit (hospedagem gratuita) enquanto construímos o backend definitivo no Supabase e as telas em React (React + VS Code no Cloudflare Pages), sem cartão de crédito.
+Versão 2.3.3, atualizada em 02/12/2026: o 1º cliente entra em piloto pago no Streamlit (hospedagem gratuita) enquanto construímos o backend definitivo no Supabase e as telas em React (React + VS Code no Cloudflare Pages), sem cartão de crédito.
 
-**Posição atual:** Fases A e B concluídas (piloto publicado no Streamlit Community Cloud com banco de Produção, Modo Suporte administrativo e validação ponta a ponta concluídos — INF-6). Próximo: Fase C · Backend no Supabase — item SEG-8 (Login único com Supabase Auth).
+Posição atual: Fase C · Backend no Supabase — item SEG-9 concluído (Regras de acesso por perfil - RLS aplicadas e validadas). Próximo: Fase C — item BE-5 (Funções do banco RPC para as ações) criar banco 010_funcoes_rpc_acoes.sql no vs code; executar no Supabase Teste e Produção e rodar os testes de validação.
 Atualize esta linha a cada item concluído.
 
 ## Como retomar em uma nova conversa
@@ -18,7 +18,7 @@ Cada conversa trabalha **um item** do plano. Para começar uma:
 
 Resumo para colar no início de qualquer conversa nova:
 
-> App de cotações para representantes comerciais (Python, Streamlit e Supabase; cerca de 3.000 linhas em app.py e produtos_manager.py), que será vendido como microSaaS para até cerca de 50 clientes. Sou consultora, sem formação em programação, e trabalho com vibe coding: preciso ir devagar, passo a passo, um item por vez, código completo com explicação e roteiro de teste. Não tenho cartão de crédito: só uso serviços gratuitos ou pagos por Pix ou boleto. Estratégia atual: colocar o 1º cliente piloto no Streamlit (Streamlit Community Cloud + Supabase gratuito) para validar e faturar, enquanto migro as regras para o Supabase e desenvolvo o front-end React padrão (Vite + Tailwind + shadcn/ui no VS Code) para hospedar no Cloudflare Pages.
+> App de cotações para representantes comerciais (Python, Streamlit e Supabase; cerca de 3.000 linhas em app.py e produtos_manager.py), que será vendido como microSaaS para até cerca de 15 clientes. Meta: entregar o React v1.0 no ar até 12/12/2026 para as 2 primeiras clientes. Sou consultora, sem formação em programação, e trabalho com vibe coding: preciso ir devagar, passo a passo, um item por vez, código completo com explicação e roteiro de teste. Não tenho cartão de crédito: só uso serviços gratuitos ou pagos por Pix ou boleto. Estratégia atual: colocar o 1º cliente piloto no Streamlit (Streamlit Community Cloud + Supabase gratuito) para validar e faturar, enquanto migro as regras para o Supabase e desenvolvo o front-end React padrão (Vite + Tailwind + shadcn/ui no VS Code) para hospedar no Cloudflare Pages.
 > Não peça nunca para substituir o arquivo app.py todo, vamos sempre trabalhar em blocos explicados e ao final de todo o processo, lembre-se de me guiar para o commit final no terminal do VS Code.
 
 ## Decisões já tomadas
@@ -46,15 +46,15 @@ Resumo para colar no início de qualquer conversa nova:
 
 ## Premissas V2.3
 
-| Tema                   | Premissa                                                                                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Produto                | Será vendido como microSaaS, para até cerca de 50 clientes; precisa parecer profissional do começo ao fim. Acima disso, você contrata ajuda para ampliar a arquitetura |
-| Pagamento              | Sem cartão de crédito: só serviços gratuitos ou pagos por Pix ou boleto. Railway, Supabase Pro e Vercel Pro ficam fora do plano inicial                                |
-| Telas                  | Streamlit atende apenas o cliente piloto; o produto comercial escalável é em React                                                                                     |
-| Forma de trabalho      | Vibe coding: passo a passo, um item por vez, sempre com teste                                                                                                          |
-| Automação              | Depois da ferramenta pronta, uma VPS (por exemplo, Hostinger) com n8n para automações e para o WhatsApp dos clientes                                                   |
-| Senha do representante | Troca obrigatória no primeiro acesso (ou opção de alteração imediata no piloto)                                                                                        |
-| PDFs                   | Leves, gerados na hora e sem ocupar o banco; incluem aviso de que os preços são referenciais até o fechamento do pedido                                                |
+| Tema                   | Premissa                                                                                                                                                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Produto                | Será vendido como microSaaS, para até cerca de 15 clientes; precisa parecer profissional do começo ao fim. Acima disso, você contrata ajuda para ampliar a arquitetura, a ideia é manter-se no plano gratuito do Supabase e Cloudflare Pages |
+| Pagamento              | Sem cartão de crédito: só serviços gratuitos ou pagos por Pix ou boleto. Railway, Supabase Pro e Vercel Pro ficam fora do plano inicial                                                                                                      |
+| Telas                  | Streamlit atende apenas o cliente piloto; o produto comercial escalável é em React                                                                                                                                                           |
+| Forma de trabalho      | Vibe coding: passo a passo, um item por vez, sempre com teste                                                                                                                                                                                |
+| Automação              | Depois da ferramenta pronta, uma VPS (por exemplo, Hostinger) com n8n para automações e para o WhatsApp dos clientes                                                                                                                         |
+| Senha do representante | Troca obrigatória no primeiro acesso (ou opção de alteração imediata no piloto)                                                                                                                                                              |
+| PDFs                   | Leves, gerados na hora e sem ocupar o banco; incluem aviso de que os preços são referenciais até o fechamento do pedido                                                                                                                      |
 
 ## Decisões em aberto
 
@@ -152,12 +152,12 @@ Regra de migração: primeiro acrescentamos tabelas, colunas e funções; depois
 
 ## Fase C · Backend no Supabase (Aditivo, sem quebrar o piloto)
 
-- [ ] **SEG-8 · Login único com Supabase Auth.** Preparar fluxo para representantes, clientes e administradora (O2/O3), mantendo compatibilidade com os dados do piloto. Teste: novo usuário criado no Auth entra e respeita status de validação.
-- [ ] **SEG-9 · Regras de acesso por perfil (RLS).** Políticas por usuário logado (representante vê só os seus; cliente vê só os seus; prospect só envia; administradora vê tudo). Teste: consulta direta com token de um representante não devolve dados de outro.
+- [x] **SEG-8 · Login único com Supabase Auth.** Preparar fluxo para representantes, clientes e administradora (O2/O3), mantendo compatibilidade com os dados do piloto. Teste: novo usuário criado no Auth entra e respeita status de validação.
+- [x] **SEG-9 · Regras de acesso por perfil (RLS).** Políticas por usuário logado (representante vê só os seus; cliente vê só os seus; prospect só envia; administradora vê tudo). Teste: consulta direta com token de um representante não devolve dados de outro.
 - [ ] **BE-5 · Funções do banco (`RPC`) para as ações.** Criar cotação (confere empresa, tabela, retirada e preço visível; calcula faixa e totais), aprovar, cancelar, validar cadastro e liberar preço. Teste: resultados iguais ao gabarito do BE-3.
 - [ ] **BE-6 · Importação de produtos e clientes.** Validação com linha/coluna do erro, resumo (novos, atualizados, desativados), execução transacional (tudo ou nada) e inativação sem apagar histórico (O7). Teste: arquivos com erro mostram mensagens claras.
 - [ ] **BE-7 · Criação de representante pela administradora.** Edge Function com `service_role` guardada só no servidor: cria o acesso com senha provisória e marca de troca obrigatória no 1º acesso. Teste: só a administradora executa.
-- [ ] **BE-8 · Cálculo de distância por CEP (O1).** Edge Function que aplica a decisão do BE-4: consulta o CEP, usa o centro da cidade quando faltar coordenada, calcula Haversine × 1,25 arredondado para cima e devolve a faixa de preço (uma única função das faixas, no lugar da regra duplicada no `app.py`). Na Fase C, guardar a distância e a faixa na ligação entre cliente e empresa, não só no cadastro do cliente (conferir o desenho do BD-3). **Calibração no piloto:** comparar cerca de 20 cidades reais do cliente com a distância que ele usa e ajustar o fator 1,25 se necessário.
+- [ ] **BE-8 · Cálculo de distância por CEP (O1).** Edge Function que aplica a decisão do BE-4: consulta o CEP, usa o centro da cidade quando faltar coordenada, calcula Haversine × 1,25 arredondado para cima e devolve a faixa de preço (uma única função das faixas, no lugar da regra duplicada no `app.py`). Na Fase C, guardar a distância e a faixa na ligação entre cliente e empresa, não só no cadastro do cliente (conferir o desenho do BD-3). **Calibração no piloto:** comparar cerca de 20 cidades reais do cliente com a distância que ele usa e ajustar o fator 1,25 se necessário. A migração incluirá as colunas latitude_origem e longitude_origem na tabela empresas (conforme decisão do BE-4)
       Teste: CEPs de teste caem na faixa certa, inclusive em 99, 100 e 500 km; CEP sem coordenada usa a cidade; CEP inexistente ou API fora do ar deixa a distância pendente sem bloquear; preço único não consulta CEP; valor digitado pelo representante prevalece.
 - [ ] **SEG-13 · Proteção do formulário público.** Limite de envios e Cloudflare Turnstile (gratuito) no cadastro do prospect. Teste: 10 envios seguidos são bloqueados.
 - [ ] **INF-9 · E-mail do sistema (O14).** SMTP próprio gratuito (ex: Brevo/Resend) com o domínio e modelos em português. Teste: e-mail chega na caixa de entrada.
